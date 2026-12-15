@@ -40,7 +40,7 @@ Deployment (`script/DeployAll.s.sol`) reads its config from `deployments.toml` a
 
 ### Generated code
 
-- `src/proto/**` is generated from `proto/**` with a pinned version of solidity-protobuf (see README): `SOLPB_DIR=... make protogen`. Do not hand-edit. `script/protogen.sh` still writes to `contracts/proto`, while the sources live in `src/proto`, so its output has to be moved.
+- `src/proto/**` is generated from `proto/**` with a pinned version of solidity-protobuf (see README): `SOLPB_DIR=... make protogen`. Do not hand-edit.
 - `pkg/contract/**` holds abigen bindings. After changing the external ABI (including events and errors) of `CrossSimpleModule`, run `make abi SOURCE=CrossSimpleModule` (needs `jq` and `abigen`).
 - Without `NO_GEN_CODE=1`, `setup.sh development` regenerates both of these.
 
@@ -56,7 +56,7 @@ Deployment (`script/DeployAll.s.sol`) reads its config from `deployments.toml` a
 
 Storage rules that follow from the delegatecall design:
 
-- All shared state lives in the ERC-7201 namespaced structs in `CrossStore` (auth, tx, coord). Do not add ordinary state variables to the logic contracts: they would alias `CrossSimpleModule`'s slots. `TxManager`'s OpenZeppelin `ReentrancyGuard` already does this, writing to slot 0, which is harmless only because that is the base slot of `AccessControl`'s `_roles` mapping.
+- All shared state lives in the ERC-7201 namespaced structs in `CrossStore` (auth, tx, coord, guard). Do not add ordinary state variables to the logic contracts: they would alias `CrossSimpleModule`'s slots. The same goes for inherited ones, which is why `TxManager` has its own `nonReentrant` instead of OpenZeppelin's `ReentrancyGuard`.
 - Both logic contracts use `initializer`, and they share one `Initializable` slot in the module. Initializing both works only because it happens inside the `CrossModule` constructor.
 - `CoordStateCompact` packs the coordinator state for exactly two participants using bitmasks; multi-party 2PC would need a redesign.
 
@@ -73,7 +73,7 @@ The txID (`TxIDUtils`) is the sha256 of the protobuf-encoded `MsgInitiateTx` wit
 ### Extension points
 
 - Contract modules implement `IContractModule`. Prefer extending `ContractModuleBase`, which forces an `_authorize` check before prepare and immediate commit. `src/example/ERC20TransferModule.sol` is the lock/commit/refund reference; its subclasses must verify in `_authorize` that `from` is an authenticated signer. `SimpleContractRegistry` supports a single module per deployment.
-- Extension auth: an `IAuthExtensionVerifier` is registered per `auth_type.option.type_url` in the constructor. Extension accounts are identified by id, mode and type URL, ignoring `option.value` (the signature). `SampleExtensionVerifier` ignores the txID it is given, so it does not bind signatures to a transaction; do not copy that into real verifiers.
+- Extension auth: an `IAuthExtensionVerifier` is registered per `auth_type.option.type_url` in the constructor. Extension accounts are identified by id, mode and type URL, ignoring `option.value` (the signature). Verifiers must bind the signature to the `txIDHash` they are given, or it can be replayed for another transaction; `SampleExtensionVerifier` does this by requiring the signed message to equal it.
 
 Custom errors are shared through `ICrossError` and events through `ICrossEvent`.
 
