@@ -19,6 +19,10 @@ import {Packet} from "@hyperledger-labs/yui-ibc-solidity/contracts/core/04-chann
 import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
+// NOTE: This contract runs via delegatecall from CrossSimpleModule, so the ordinary state variable of ReentrancyGuard
+// (`_status`, slot 0 here) is written to slot 0 of CrossSimpleModule. This is safe only because that slot is the base
+// slot of the `_roles` mapping of AccessControl, which Solidity never reads or writes. Keep this in mind when changing
+// the inheritance order of either contract or upgrading OpenZeppelin.
 contract TxManager is
     Initializable,
     ReentrancyGuard,

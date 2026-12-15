@@ -56,7 +56,7 @@ Deployment (`script/DeployAll.s.sol`) reads its config from `deployments.toml` a
 
 Storage rules that follow from the delegatecall design:
 
-- All shared state lives in the ERC-7201 namespaced structs in `CrossStore` (auth, tx, coord, guard). Do not add ordinary state variables to the logic contracts: they would alias `CrossSimpleModule`'s slots. The same goes for inherited ones, which is why `TxManager` has its own `nonReentrant` instead of OpenZeppelin's `ReentrancyGuard`.
+- All shared state lives in the ERC-7201 namespaced structs in `CrossStore` (auth, tx, coord). Do not add ordinary state variables to the logic contracts: they would alias `CrossSimpleModule`'s slots. The one exception is `TxManager`'s OpenZeppelin `ReentrancyGuard`, kept deliberately to rely on an audited implementation: it writes to slot 0, which is safe only because that is the unused base slot of `AccessControl`'s `_roles` mapping. Recheck this when changing the inheritance order or upgrading OpenZeppelin.
 - Both logic contracts use `initializer`, and they share one `Initializable` slot in the module. Initializing both works only because it happens inside the `CrossModule` constructor.
 - `CoordStateCompact` packs the coordinator state for exactly two participants using bitmasks; multi-party 2PC would need a redesign.
 
