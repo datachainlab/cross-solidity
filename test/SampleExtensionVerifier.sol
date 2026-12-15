@@ -17,7 +17,7 @@ contract SampleExtensionVerifierTest is Test {
     address private signerAddress;
 
     bytes32 private txIDHash = keccak256("test_tx_id_hash");
-    bytes32 private signMsg = keccak256("message_to_be_signed");
+    bytes32 private signMsg = txIDHash;
     bytes32 private ethSignedMsgHash;
     bytes private validSignature;
 
@@ -71,6 +71,22 @@ contract SampleExtensionVerifierTest is Test {
 
         bool isValid = verifier.verify(txIDHash, modifiedAuthAccount);
         assertFalse(isValid, "Should return false if signer.id length is not 20");
+    }
+
+    function test_verify_ReturnsFalseWhenSignatureIsForAnotherTx() public view {
+        // The signature itself is valid for signMsg, but signMsg is not the tx being verified
+        bool isValid = verifier.verify(keccak256("another_tx_id_hash"), baseAuthAccount);
+        assertFalse(isValid, "Should return false if the signature was made for another tx");
+    }
+
+    function test_verify_ReturnsFalseWhenSignatureDoesNotMatchTx() public view {
+        // signMSG claims to be the other tx, but the signature was made for txIDHash
+        AuthAccount.Data memory modifiedAuthAccount = baseAuthAccount;
+        bytes32 otherTx = keccak256("another_tx_id_hash");
+        modifiedAuthAccount.auth_type.option.value = abi.encode(validSignature, otherTx);
+
+        bool isValid = verifier.verify(otherTx, modifiedAuthAccount);
+        assertFalse(isValid, "Should return false if the signature does not cover the tx");
     }
 
     function test_verify_ReturnsFalseWhenSignedMsgMismatch() public view {

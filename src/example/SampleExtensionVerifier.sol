@@ -11,10 +11,10 @@ contract SampleExtensionVerifier is IAuthExtensionVerifier {
     /**
      * Expected inputs:
      *
-     * param txIDHash (1st argument, ignored in this implementation)
+     * param txIDHash (1st argument)
      *  - Hash that uniquely identifies the transaction being verified.
-     *  - Not used in this sample implementation, but expected to be passed so
-     *    the caller can associate verification with a specific transaction.
+     *  - The signed message must equal this value, so that a signature cannot be
+     *    replayed for another transaction.
      *
      * param signer (2nd argument: Account.Data)
      *  - signer.id:
@@ -32,7 +32,7 @@ contract SampleExtensionVerifier is IAuthExtensionVerifier {
      *            - ECDSA signature over signMSG, in standard Ethereum format
      *              (65 bytes: r(32) | s(32) | v(1)).
      *        * signMSG:
-     *            - 32-byte message hash that was signed.
+     *            - 32-byte message hash that was signed. Must equal txIDHash.
      *            - On-chain, this contract applies:
      *                MessageHashUtils.toEthSignedMessageHash(signMSG)
      *              and expects `signature` to be a valid Ethereum signed message
@@ -46,19 +46,11 @@ contract SampleExtensionVerifier is IAuthExtensionVerifier {
      *      - When:
      *          * auth_type.mode is not AUTH_MODE_EXTENSION, or
      *          * signer.id length is not 20 bytes, or
+     *          * signMSG does not equal txIDHash, or
      *          * signature recovery fails, or
      *          * the recovered address does not match the expected address.
      */
-    function verify(
-        bytes32,
-        /*txIDHash*/
-        Account.Data calldata signer
-    )
-        external
-        view
-        override
-        returns (bool isValid)
-    {
+    function verify(bytes32 txIDHash, Account.Data calldata signer) external view override returns (bool isValid) {
         if (signer.auth_type.mode != AuthType.AuthMode.AUTH_MODE_EXTENSION) {
             return false;
         }
@@ -66,6 +58,9 @@ contract SampleExtensionVerifier is IAuthExtensionVerifier {
         (bytes memory signature, bytes32 signMSG) = abi.decode(signer.auth_type.option.value, (bytes, bytes32));
 
         if (signer.id.length != 20) {
+            return false;
+        }
+        if (signMSG != txIDHash) {
             return false;
         }
         address expectedAddress = address(bytes20(signer.id));
