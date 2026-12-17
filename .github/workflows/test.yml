@@ -14,7 +14,7 @@ jobs:
       id: go
     - uses: actions/setup-node@v3
       with:
-        node-version: '25'
+        node-version: '26'
 
     - name: Check out code into the Go module directory
       uses: actions/checkout@v3
