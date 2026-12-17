@@ -6,7 +6,7 @@ Solidity implementation of [Cross Framework](https://github.com/datachainlab/cro
 
 ## Commands
 
-Solidity dependencies (yui-ibc-solidity, OpenZeppelin, forge-std) come from npm, not git submodules, so nothing compiles before `npm ci`. Its `postinstall` also runs husky and `forge build`. CI uses Node 25 and Go 1.24.
+Solidity dependencies (yui-ibc-solidity, OpenZeppelin, forge-std) come from npm, not git submodules, so nothing compiles before `npm ci`. Its `postinstall` also runs husky and `forge build`. CI uses Node 26 and Go 1.24. npm must be 11.13.0 or later: the npm bundled with Node 25 rejects our git dependencies under `allow-git=root` in `.npmrc`.
 
 ```sh
 npm ci
